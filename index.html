@@ -105,6 +105,14 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
   <p class="hint flag" id="passMsg"></p>
 </div></div>
 
+<!-- 지문 -->
+<div class="wrap" id="vBio" hidden><div class="panel gate">
+  <h1>말로 쓰는<br>가계부</h1>
+  <button class="btn" id="bioGo" style="min-height:56px;font-size:18px">지문으로 열기</button>
+  <button class="btn ghost" id="bioPass">암호로 열기</button>
+  <p class="hint flag" id="bioMsg"></p>
+</div></div>
+
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
@@ -175,7 +183,8 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
     <details>
       <summary>계정</summary>
       <p class="hint" id="who"></p>
-      <div class="foot"><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
+      <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
+      <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
     </details>
   </section>
@@ -227,7 +236,7 @@ const mkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
-function show(v){for(const id of['vCfg','vLogin','vPass','vMain'])$(id).hidden=id!==v}
+function show(v){for(const id of['vCfg','vLogin','vPass','vBio','vMain'])$(id).hidden=id!==v}
 
 /* ---------- 문장 해석 ---------- */
 function amount(s){
@@ -299,7 +308,7 @@ async function gatePass(){
   $('passHint').textContent=first?'기록은 이 암호로 잠근 뒤 저장됩니다. 구글도 내용을 볼 수 없습니다. 암호를 잊으면 되찾을 방법이 없으니, 꼭 적어 두고 가끔 백업 파일을 받아 두세요.':'다른 기기에서 만든 암호를 넣으세요.';
   $('passGo').textContent=first?'만들기':'열기';
   const saved=ls.get('mb_key_'+user.uid);
-  if(saved&&saltDoc){try{KEY=await crypto.subtle.importKey('raw',unb64(saved),'AES-GCM',true,['encrypt','decrypt']);await open_(saltDoc.check);return start()}catch(e){ls.del('mb_key_'+user.uid);KEY=null}}
+  if(saved&&saltDoc){try{KEY=await crypto.subtle.importKey('raw',unb64(saved),'AES-GCM',true,['encrypt','decrypt']);await open_(saltDoc.check);return ls.get('mb_bio_'+user.uid)?bioGate():start()}catch(e){ls.del('mb_key_'+user.uid);KEY=null}}
 }
 $('passGo').onclick=async()=>{
   const p=$('pass1').value;if(p.length<4){$('passMsg').textContent='4자 이상으로 해 주세요.';return}
@@ -319,7 +328,7 @@ $('passGo').onclick=async()=>{
 };
 
 function start(){
-  show('vMain');$('who').textContent=user.email+' 로 로그인됨';
+  show('vMain');$('who').textContent=user.email+' 로 로그인됨';bioUI();
   unsub.push(itemsRef().onSnapshot({includeMetadataChanges:true},async snap=>{
     const out=[];for(const d of snap.docs){try{out.push({...(await open_(d.data())),id:d.id})}catch(e){}}
     items=out;$('sync').textContent=snap.metadata.hasPendingWrites?'저장 대기 중 (인터넷 연결 시 올라갑니다)':'모든 기기와 동기화됨';render();
@@ -334,6 +343,40 @@ async function saveItem(it){const{id,...rest}=it;const sealed={...(await seal(re
   if(id)await itemsRef().doc(id).set(sealed);else await itemsRef().add(sealed)}
 const delItem=it=>itemsRef().doc(it.id).delete();
 async function saveSettings(){await metaRef().doc('settings').set(await seal(settings))}
+/* ---------- 지문 잠금 (이 기기의 지문/화면 잠금으로 확인) ---------- */
+const bioOK=!!(window.PublicKeyCredential&&navigator.credentials);
+function bioGate(){show('vBio');$('bioMsg').textContent='';setTimeout(()=>$('bioGo').focus(),50)}
+async function bioCheck(){
+  const id=ls.get('mb_bio_'+user.uid);if(!id)return true;
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
+    allowCredentials:[{type:'public-key',id:unb64(id)}],userVerification:'required',timeout:60000}});
+  return true;
+}
+$('bioGo').onclick=async()=>{try{await bioCheck();start()}catch(e){$('bioMsg').textContent='지문 확인이 안 됐어요. 다시 누르거나 암호로 여세요.'}};
+$('bioPass').onclick=()=>{ls.del('mb_key_'+user.uid);KEY=null;gatePass()};
+function bioUI(){
+  if(!bioOK){$('bioSet').hidden=true;$('bioHint').textContent='이 브라우저는 지문 잠금을 지원하지 않습니다.';return}
+  const on=!!ls.get('mb_bio_'+user.uid),kept=!!ls.get('mb_key_'+user.uid);
+  $('bioSet').hidden=false;$('bioSet').textContent=on?'지문 잠금 끄기':'지문 잠금 켜기';
+  $('bioHint').textContent=on?'이 기기에서는 열 때마다 지문을 확인합니다.':kept?'켜면 이 기기에서 열 때마다 지문을 확인합니다.':'지문 잠금은 암호를 기억한 기기에서만 켤 수 있습니다. 잠그기 후 "암호 기억하기"를 체크해 다시 여세요.';
+  if(!on&&!kept)$('bioSet').hidden=true;
+}
+$('bioSet').onclick=async()=>{
+  const k='mb_bio_'+user.uid;
+  if(ls.get(k)){ls.del(k);toast('지문 잠금을 껐습니다');return bioUI()}
+  try{
+    const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
+      rp:{name:'말로 쓰는 가계부'},user:{id:enc.encode(user.uid).slice(0,64),name:user.email||'me',displayName:'가계부'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+    ls.set(k,b64(c.rawId));toast('지문 잠금을 켰습니다');bioUI();
+  }catch(e){toast('지문 등록이 안 됐어요: '+(e.name==='NotAllowedError'?'취소됨':e.message))}
+};
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();return}
+  if(user&&KEY&&ls.get('mb_bio_'+user.uid)&&Date.now()-hiddenAt>5*60*1000&&!$('vMain').hidden)bioGate();
+});
 $('lock').onclick=()=>{ls.del('mb_key_'+user.uid);KEY=null;unsub.forEach(f=>f());unsub=[];items=[];gatePass()};
 $('logout').onclick=()=>{ls.del('mb_key_'+user.uid);auth.signOut()};
 
