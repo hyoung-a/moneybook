@@ -116,7 +116,8 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
   <section class="panel">
     <h2>한 문장으로 말하기</h2>
     <form class="say" id="f">
-      <textarea id="txt" placeholder="키보드의 마이크를 눌러 말하세요. 예) 네이버에서 셔츠 5만원 카드"></textarea>
+      <textarea id="txt" lang="ko" placeholder="🎤를 누르고 말하세요. 예) 네이버에서 셔츠 5만원 카드"></textarea>
+      <button class="btn ghost" type="button" id="mic" aria-label="한국어로 말하기" hidden style="font-size:20px;padding:0 12px">🎤</button>
       <button class="btn" type="submit" id="go">저장</button>
     </form>
     <p class="hint">어디서 · 뭘 · 얼마 · 어떻게(카드/현금/네이버/이체). "사무소", "적금", "주식" 같은 말이 들어가면 사업이나 저축·투자로 따로 잡힙니다. "셔츠 취소"라고 말하면 찾아서 지웁니다.</p>
@@ -407,6 +408,16 @@ function render(){
   $('sMsg').textContent=gap==null?'':Math.abs(gap)>50000?`청구액이 앱 기록보다 ${man(gap)}원 ${gap>0?'많습니다. 빠뜨린 카드 지출이 있을 수 있습니다.':'적습니다. 취소된 건이 앱에 남아 있을 수 있습니다.'}`:'앱 기록과 청구액이 거의 맞습니다.';
 }
 $('txt').addEventListener('input',preview);
+{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){const mic=$('mic');mic.hidden=false;let rec=null;
+  mic.onclick=()=>{if(rec){rec.stop();return}
+   rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;
+   const before=$('txt').value.trim();mic.textContent='⏺';mic.style.borderColor='var(--acc)';
+   rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('txt').value=(before?before+' ':'')+t;preview()};
+   rec.onerror=e=>{toast(e.error==='not-allowed'?'마이크 권한을 허용해 주세요':'음성 인식 실패: '+e.error)};
+   rec.onend=()=>{rec=null;mic.textContent='🎤';mic.style.borderColor=''};
+   rec.start()}}
+ else $('txt').placeholder='키보드의 마이크를 눌러 말하세요 (키보드 음성 언어를 한국어로). 예) 네이버에서 셔츠 5만원 카드'}
 $('f').addEventListener('submit',async e=>{e.preventDefault();const s=$('txt').value.trim();if(!s)return;
   if(pending){const it=pending;$('txt').value='';preview();await delItem(it);toast('지웠습니다');return}
   if(isCancel(s))return;
