@@ -285,6 +285,7 @@ function cfg(){if(FIREBASE_CONFIG)return FIREBASE_CONFIG;try{return JSON.parse(l
 function parseCfg(t){const o={};for(const k of['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId']){const m=t.match(new RegExp(k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'));if(m)o[k]=m[1]}return o.apiKey&&o.projectId&&o.appId?o:null}
 function boot(){
   const c=cfg();if(!c){show('vCfg');return}
+  {const lu=ls.get('mb_last_uid');if(lu&&ls.get('mb_key_'+lu)&&ls.get('mb_bio_'+lu))show('vBio')}
   try{firebase.initializeApp(c)}catch(e){}
   auth=firebase.auth();db=firebase.firestore();
   try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
@@ -299,17 +300,26 @@ const metaRef=()=>uref().collection('moneybook_meta');
 const itemsRef=()=>uref().collection('moneybook');
 
 let saltDoc=null;
+let resolveKey;let keyReady=new Promise(r=>resolveKey=r);
 async function gatePass(){
-  show('vPass');$('passMsg').textContent='';
-  const snap=await metaRef().doc('key').get().catch(e=>{$('passMsg').textContent='연결 실패: '+e.message;return null});
-  if(!snap)return;
+  ls.set('mb_last_uid',user.uid);
+  const saved=ls.get('mb_key_'+user.uid),bio=ls.get('mb_bio_'+user.uid);
+  if(keyReady.done){keyReady=new Promise(r=>resolveKey=r)}
+  const settle=v=>{keyReady.done=true;resolveKey(v)};
+  if(saved&&bio){if($('vBio').hidden)bioGate()}
+  else{show('vPass');$('passTitle').textContent='여는 중…';$('passHint').textContent='';$('pass1').hidden=$('pass2').hidden=$('passGo').hidden=true}
+  $('passMsg').textContent='';
+  const snap=await metaRef().doc('key').get().catch(e=>{show('vPass');$('passMsg').textContent='연결 실패: '+e.message;return null});
+  if(!snap)return settle(false);
   saltDoc=snap.exists?snap.data():null;
-  const first=!saltDoc;
+  if(saved&&saltDoc){try{KEY=await crypto.subtle.importKey('raw',unb64(saved),'AES-GCM',true,['encrypt','decrypt']);await open_(saltDoc.check);settle(true);return bio?undefined:start()}catch(e){ls.del('mb_key_'+user.uid);KEY=null}}
+  settle(false);
+  const first=!saltDoc;show('vPass');
+  $('pass1').hidden=$('passGo').hidden=false;
   $('pass2').hidden=!first;$('passTitle').textContent=first?'가계부 암호 만들기':'가계부 암호';
   $('passHint').textContent=first?'기록은 이 암호로 잠근 뒤 저장됩니다. 구글도 내용을 볼 수 없습니다. 암호를 잊으면 되찾을 방법이 없으니, 꼭 적어 두고 가끔 백업 파일을 받아 두세요.':'다른 기기에서 만든 암호를 넣으세요.';
   $('passGo').textContent=first?'만들기':'열기';
-  const saved=ls.get('mb_key_'+user.uid);
-  if(saved&&saltDoc){try{KEY=await crypto.subtle.importKey('raw',unb64(saved),'AES-GCM',true,['encrypt','decrypt']);await open_(saltDoc.check);return ls.get('mb_bio_'+user.uid)?bioGate():start()}catch(e){ls.del('mb_key_'+user.uid);KEY=null}}
+  if(!first&&bio)$('passMsg').textContent='이 기기에 기억된 암호가 없어 한 번만 암호로 엽니다. 다음부터는 지문으로 열립니다.';
 }
 $('passGo').onclick=async()=>{
   const p=$('pass1').value;if(p.length<4){$('passMsg').textContent='4자 이상으로 해 주세요.';return}
@@ -348,13 +358,13 @@ async function saveSettings(){await metaRef().doc('settings').set(await seal(set
 const bioOK=!!(window.PublicKeyCredential&&navigator.credentials);
 function bioGate(){show('vBio');$('bioMsg').textContent='';setTimeout(()=>$('bioGo').focus(),50)}
 async function bioCheck(){
-  const id=ls.get('mb_bio_'+user.uid);if(!id)return true;
+  const id=ls.get('mb_bio_'+(user?user.uid:ls.get('mb_last_uid')));if(!id)return true;
   await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
     allowCredentials:[{type:'public-key',id:unb64(id)}],userVerification:'required',timeout:60000}});
   return true;
 }
-$('bioGo').onclick=async()=>{try{await bioCheck();start()}catch(e){$('bioMsg').textContent='지문 확인이 안 됐어요. 다시 누르거나 암호로 여세요.'}};
-$('bioPass').onclick=()=>{ls.del('mb_key_'+user.uid);KEY=null;gatePass()};
+$('bioGo').onclick=async()=>{try{await bioCheck();$('bioMsg').textContent='여는 중…';if(await keyReady)start();else{show('vPass')}}catch(e){$('bioMsg').textContent='지문 확인이 안 됐어요. 다시 누르거나 암호로 여세요.'}};
+$('bioPass').onclick=()=>{const u=user?user.uid:ls.get('mb_last_uid');ls.del('mb_key_'+u);KEY=null;if(user)gatePass();else show('vPass')};
 function bioUI(){
   if(!bioOK){$('bioSet').hidden=true;$('bioHint').textContent='이 브라우저는 지문 잠금을 지원하지 않습니다.';return}
   const on=!!ls.get('mb_bio_'+user.uid),kept=!!ls.get('mb_key_'+user.uid);
@@ -378,7 +388,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();return}
   if(user&&KEY&&ls.get('mb_bio_'+user.uid)&&Date.now()-hiddenAt>5*60*1000&&!$('vMain').hidden)bioGate();
 });
-$('lock').onclick=()=>{ls.del('mb_key_'+user.uid);KEY=null;unsub.forEach(f=>f());unsub=[];items=[];gatePass()};
+$('lock').onclick=()=>{if(ls.get('mb_bio_'+user.uid)&&ls.get('mb_key_'+user.uid))return bioGate();ls.del('mb_key_'+user.uid);KEY=null;unsub.forEach(f=>f());unsub=[];items=[];gatePass()};
 $('logout').onclick=()=>{ls.del('mb_key_'+user.uid);auth.signOut()};
 
 /* ---------- 계산 ---------- */
