@@ -43,6 +43,8 @@ select{font-size:15px;border:1px solid var(--line);border-radius:8px;padding:4px
 .log .t{font-size:13px;color:var(--mute);text-align:center;line-height:1.2}
 .log .d{font-size:15px}.log .m{font-size:13px;color:var(--mute)}
 .log .a{font-weight:600}
+.what{flex:1;width:100%;font:inherit;font-size:15px;border:0;background:none;color:inherit;border-bottom:1px dashed var(--line);padding:2px 0}
+.what:focus,.amt:focus{outline:none;border-bottom:1.5px solid var(--acc)}
 .amt{width:6.5em;text-align:right;font:inherit;border:0;background:none;border-bottom:1px dashed var(--line)}
 .flag{color:var(--acc);font-weight:700}
 .del{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:4px 0 4px 8px}
@@ -116,7 +118,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
-  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8-2</span></h1>
+  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8-3</span></h1>
   <div class="mnav"><button class="btn ghost" id="mPrev" aria-label="이전 달">‹</button><b class="num" id="mLabel"></b><button class="btn ghost" id="mNext" aria-label="다음 달">›</button></div>
 </header>
 <div class="grid">
@@ -134,7 +136,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
     <h2 id="logTitle">기록</h2>
     <ul class="log" id="log"></ul>
     <p class="hint" id="logEmpty"></p>
-    <p class="hint"><span class="flag">●</span> 분야를 못 알아들은 기록입니다. 분야를 눌러 고르면 됩니다. 금액을 누르면 고칠 수 있고, 왼쪽 날짜를 누르면 날짜를 바꿀 수 있습니다.</p>
+    <p class="hint"><span class="flag">●</span> 분야를 못 알아들은 기록입니다. 분야를 눌러 고르면 됩니다. 내용과 금액은 눌러서 바로 고칠 수 있고, 왼쪽 날짜를 누르면 날짜를 바꿀 수 있습니다.</p>
   </section>
 </div>
 <div class="right">
@@ -185,7 +187,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
       <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
-      <p class="status">앱 버전: 12월 8일 두 번째</p>
+      <p class="status">앱 버전: 12월 8일 세 번째</p>
     </details>
   </section>
 </div>
@@ -448,7 +450,7 @@ function render(){
   $('mLabel').textContent=ml;$('sumTitle').textContent=`${view.getMonth()+1}월 생활비`;$('logTitle').textContent=`${view.getMonth()+1}월 기록 (${S.its.length}건)`;
   const list=S.its.slice().sort((a,b)=>b.ts-a.ts);
   $('log').innerHTML=list.map(it=>{const d=new Date(it.ts);return `<li><span class="t num" data-dt="${esc(it.id)}" title="날짜 바꾸기" style="cursor:pointer;text-decoration:underline dotted">${d.getMonth()+1}/${d.getDate()}</span>
-   <div><div class="d">${it.flag?'<span class="flag">● </span>':''}${esc(it.what)}</div>
+   <div><div class="d" style="display:flex;align-items:center;gap:4px">${it.flag?'<span class="flag">●</span>':''}<input class="what" data-what="${esc(it.id)}" value="${esc(it.what)}" aria-label="내용"></div>
    <div class="m">${esc(it.pay)}${it.place?' · '+esc(it.place):''} · <select data-cat="${esc(it.id)}" aria-label="분야">${opts(it.cat)}</select></div></div>
    <span class="a num"><input class="amt num" data-amt="${esc(it.id)}" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">원<button class="del" data-del="${esc(it.id)}" aria-label="삭제">✕</button></span></li>`}).join('');
   $('logEmpty').textContent=list.length?'':'아직 기록이 없습니다. 위 칸에 한 문장으로 말해 보세요.';
@@ -480,8 +482,11 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const s=$('txt').v
   $('txt').value='';preview();
   const ts=p.ts||Date.now(),dt=new Date(ts);if(mkey(dt)!==mkey(view)){view=new Date(dt.getFullYear(),dt.getMonth(),1)}
   saveItem({...p,ts}).catch(e=>toast('저장 실패: '+e.message));toast(`${p.cat} ${won(p.amt)} 저장`)});
-$('log').addEventListener('change',e=>{const id=e.target.dataset.cat||e.target.dataset.amt;const it=items.find(i=>i.id===id);if(!it)return;
-  if(e.target.dataset.cat){it.cat=e.target.value;it.flag=false}else{const v=toNum(e.target.value);if(v>0)it.amt=v}
+$('log').addEventListener('change',e=>{const id=e.target.dataset.cat||e.target.dataset.amt||e.target.dataset.what;const it=items.find(i=>i.id===id);if(!it)return;
+  if(e.target.dataset.cat){it.cat=e.target.value;it.flag=false}
+  else if(e.target.dataset.what){const t=e.target.value.trim();if(!t)return;it.what=t;
+    if(it.flag){for(const c of ORDER)if(KW[c].some(w=>t.includes(w))){it.cat=c;it.flag=false;break}}}
+  else{const v=toNum(e.target.value);if(v>0)it.amt=v}
   saveItem(it)});
 $('log').addEventListener('click',e=>{
   const t=e.target.closest('[data-dt]');if(t){const it=items.find(i=>i.id===t.dataset.dt);if(!it)return;
