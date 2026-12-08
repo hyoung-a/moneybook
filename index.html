@@ -116,7 +116,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
-  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">지문판</span></h1>
+  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8 최종</span></h1>
   <div class="mnav"><button class="btn ghost" id="mPrev" aria-label="이전 달">‹</button><b class="num" id="mLabel"></b><button class="btn ghost" id="mNext" aria-label="다음 달">›</button></div>
 </header>
 <div class="grid">
@@ -124,18 +124,17 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
   <section class="panel">
     <h2>한 문장으로 말하기</h2>
     <form class="say" id="f">
-      <textarea id="txt" lang="ko" placeholder="🎤를 누르고 말하세요. 예) 네이버에서 셔츠 5만원 카드"></textarea>
-      <button class="btn ghost" type="button" id="mic" aria-label="한국어로 말하기" hidden style="font-size:20px;padding:0 12px">🎤</button>
+      <textarea id="txt" lang="ko" placeholder="키보드 마이크로 말하세요. 예) 네이버에서 셔츠 5만원 카드"></textarea>
       <button class="btn" type="submit" id="go">저장</button>
     </form>
-    <p class="hint">어디서 · 뭘 · 얼마 · 어떻게(카드/현금/네이버/이체). "사무소", "적금", "주식" 같은 말이 들어가면 사업이나 저축·투자로 따로 잡힙니다. "셔츠 취소"라고 말하면 찾아서 지웁니다.</p>
+    <p class="hint">어디서 · 뭘 · 얼마 · 어떻게(카드/현금/네이버/이체). 지난 날짜는 "12월 1일", "어제"처럼 말에 넣으면 그 날짜로 들어갑니다. "사무소", "적금", "주식" 같은 말이 들어가면 사업이나 저축·투자로 따로 잡힙니다. "셔츠 취소"라고 말하면 찾아서 지웁니다.</p>
     <dl class="parsed" id="pv"></dl>
   </section>
   <section class="panel" style="margin-top:16px">
     <h2 id="logTitle">기록</h2>
     <ul class="log" id="log"></ul>
     <p class="hint" id="logEmpty"></p>
-    <p class="hint"><span class="flag">●</span> 분야를 못 알아들은 기록입니다. 분야를 눌러 고르면 됩니다. 금액을 누르면 고칠 수 있습니다.</p>
+    <p class="hint"><span class="flag">●</span> 분야를 못 알아들은 기록입니다. 분야를 눌러 고르면 됩니다. 금액을 누르면 고칠 수 있고, 왼쪽 날짜를 누르면 날짜를 바꿀 수 있습니다.</p>
   </section>
 </div>
 <div class="right">
@@ -186,7 +185,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
       <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
-      <p class="status">앱 버전: 12월 8일 지문판</p>
+      <p class="status">앱 버전: 12월 8일 최종</p>
     </details>
   </section>
 </div>
@@ -222,7 +221,7 @@ const KW={
  '가족·경조사':['축의금','조의금','부조','생일','생신','선물','제사','용돈','엄마','어머니','세뱃돈']
 };
 const ORDER=['저축·투자','사업','식비','생활·쇼핑','건강·의료','여가·취미','가족·경조사'];
-const PAY=[['네이버','네이버'],['현금','현금'],['이체','이체'],['계좌','이체'],['카드','카드'],['체크','카드']];
+const PAY=[['네이버페이','네이버'],['현금','현금'],['이체','이체'],['계좌','이체'],['카드','카드'],['체크','카드'],['네이버','네이버']];
 const DEFAULT_FIXED=[
  {n:'건강보험',c:'건강·의료',a:204382,p:'이체'},{n:'아파트 관리비',c:'기타',a:180000,p:'이체'},{n:'통신비',c:'기타',a:55000,p:'카드'},
  {n:'지훈 알바비',c:'가족·경조사',a:150000,p:'이체'},{n:'사무실 임대료',c:'사업',a:206830,p:'이체'},{n:'노란우산공제',c:'저축·투자',a:300000,p:'이체'}];
@@ -249,14 +248,26 @@ function amount(s){
   if(/만\s*원/.test(t))return 10000;
   return 0;
 }
-function parse(s){
+function dateOf(s){
+  const now=new Date();let d=null,m;
+  if(m=s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*(날|에)?/)){d=new Date(now.getFullYear(),+m[1]-1,+m[2],12);if(d>now)d.setFullYear(d.getFullYear()-1)}
+  else if(m=s.match(/(?<![\d만천])(\d{1,2})\s*일\s*(날|에)?(?![\d요])/)){d=new Date(now.getFullYear(),now.getMonth(),+m[1],12);if(d>now)d.setMonth(d.getMonth()-1)}
+  else if(m=s.match(/엊그제|그저께|그제/)){d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-2,12)}
+  else if(m=s.match(/어제/)){d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1,12)}
+  if(!m)return{ts:null,rest:s};
+  const rest=s.replace(m[0],' ');
+  if(d.toDateString()===now.toDateString())return{ts:null,rest};
+  return{ts:d.getTime(),rest};
+}
+function parse(raw){
+  const{ts,rest:s}=dateOf(raw);
   const amt=amount(s);
   let pay='미정';for(const[k,v]of PAY)if(s.includes(k)){pay=v;break}
   let cat='';for(const c of ORDER)if(KW[c].some(w=>s.includes(w))){cat=c;break}
   const pm=s.match(/(\S+?)(?:에서|서)\s/);const place=pm?pm[1]:'';
   const what=s.replace(/\d[\d,.]*\s*[만천]?\s*(\d+\s*천)?\s*\d*\s*원?/g,'').replace(/(\S+?)(?:에서|서)\s/,'')
     .replace(/네이버페이로|네이버페이|카드로|카드|현금으로|현금|이체로|이체|계좌로|체크로|으로|로\b/g,'').replace(/\s+/g,' ').trim();
-  return{amt,pay,cat:cat||'기타',flag:!cat,place,what:what||s,raw:s};
+  return{amt,pay,cat:cat||'기타',flag:!cat,place,what:what||s,raw,ts};
 }
 const isCancel=s=>/취소|반품/.test(s)&&!amount(s);
 function findCancel(s){
@@ -429,14 +440,14 @@ function preview(){
   const p=parse(s);
   $('pv').innerHTML=`<dt>금액</dt><dd class="num">${p.amt?won(p.amt):'<span class="flag">못 찾음</span>'}</dd>
   <dt>내용</dt><dd>${esc(p.what)}</dd>${p.place?`<dt>어디서</dt><dd>${esc(p.place)}</dd>`:''}
-  <dt>결제</dt><dd>${esc(p.pay)}</dd><dt>분야</dt><dd>${p.flag?'<span class="flag">기타 (확인 필요)</span>':esc(p.cat)}${kindOf(p.cat)!=='생활'?' · 생활비에서 제외':''}</dd>`;
+  ${p.ts?`<dt>날짜</dt><dd>${new Date(p.ts).getMonth()+1}월 ${new Date(p.ts).getDate()}일</dd>`:''}<dt>결제</dt><dd>${esc(p.pay)}</dd><dt>분야</dt><dd>${p.flag?'<span class="flag">기타 (확인 필요)</span>':esc(p.cat)}${kindOf(p.cat)!=='생활'?' · 생활비에서 제외':''}</dd>`;
 }
 function render(){
   if($('vMain').hidden)return;
   const mk=mkey(view),S=summary(mk),ml=`${view.getFullYear()}년 ${view.getMonth()+1}월`;
   $('mLabel').textContent=ml;$('sumTitle').textContent=`${view.getMonth()+1}월 생활비`;$('logTitle').textContent=`${view.getMonth()+1}월 기록 (${S.its.length}건)`;
   const list=S.its.slice().sort((a,b)=>b.ts-a.ts);
-  $('log').innerHTML=list.map(it=>{const d=new Date(it.ts);return `<li><span class="t num">${d.getMonth()+1}/${d.getDate()}<br>${hm(d)}</span>
+  $('log').innerHTML=list.map(it=>{const d=new Date(it.ts);return `<li><span class="t num" data-dt="${esc(it.id)}" title="날짜 바꾸기" style="cursor:pointer;text-decoration:underline dotted">${d.getMonth()+1}/${d.getDate()}<br>${hm(d)}</span>
    <div><div class="d">${it.flag?'<span class="flag">● </span>':''}${esc(it.what)}</div>
    <div class="m">${esc(it.pay)}${it.place?' · '+esc(it.place):''} · <select data-cat="${esc(it.id)}" aria-label="분야">${opts(it.cat)}</select></div></div>
    <span class="a num"><input class="amt num" data-amt="${esc(it.id)}" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">원<button class="del" data-del="${esc(it.id)}" aria-label="삭제">✕</button></span></li>`}).join('');
@@ -462,27 +473,26 @@ function render(){
   $('sMsg').textContent=gap==null?'':Math.abs(gap)>50000?`청구액이 앱 기록보다 ${man(gap)}원 ${gap>0?'많습니다. 빠뜨린 카드 지출이 있을 수 있습니다.':'적습니다. 취소된 건이 앱에 남아 있을 수 있습니다.'}`:'앱 기록과 청구액이 거의 맞습니다.';
 }
 $('txt').addEventListener('input',preview);
-{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SR){const mic=$('mic');mic.hidden=false;let rec=null;
-  mic.onclick=()=>{if(rec){rec.stop();return}
-   rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;
-   const before=$('txt').value.trim();mic.textContent='⏺';mic.style.borderColor='var(--acc)';
-   rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('txt').value=(before?before+' ':'')+t;preview()};
-   rec.onerror=e=>{toast(e.error==='not-allowed'?'마이크 권한을 허용해 주세요':'음성 인식 실패: '+e.error)};
-   rec.onend=()=>{rec=null;mic.textContent='🎤';mic.style.borderColor=''};
-   rec.start()}}
- else $('txt').placeholder='키보드의 마이크를 눌러 말하세요 (키보드 음성 언어를 한국어로). 예) 네이버에서 셔츠 5만원 카드'}
 $('f').addEventListener('submit',async e=>{e.preventDefault();const s=$('txt').value.trim();if(!s)return;
   if(pending){const it=pending;$('txt').value='';preview();await delItem(it);toast('지웠습니다');return}
   if(isCancel(s))return;
   const p=parse(s);if(!p.amt){$('pv').innerHTML='<dt>금액</dt><dd class="flag">금액을 못 찾았어요. "5만원"처럼 말해 주세요.</dd>';return}
   $('txt').value='';preview();
-  const now=new Date();if(mkey(now)!==mkey(view)){view=new Date(now.getFullYear(),now.getMonth(),1)}
-  saveItem({...p,ts:Date.now()}).catch(e=>toast('저장 실패: '+e.message));toast(`${p.cat} ${won(p.amt)} 저장`)});
+  const ts=p.ts||Date.now(),dt=new Date(ts);if(mkey(dt)!==mkey(view)){view=new Date(dt.getFullYear(),dt.getMonth(),1)}
+  saveItem({...p,ts}).catch(e=>toast('저장 실패: '+e.message));toast(`${p.cat} ${won(p.amt)} 저장`)});
 $('log').addEventListener('change',e=>{const id=e.target.dataset.cat||e.target.dataset.amt;const it=items.find(i=>i.id===id);if(!it)return;
   if(e.target.dataset.cat){it.cat=e.target.value;it.flag=false}else{const v=toNum(e.target.value);if(v>0)it.amt=v}
   saveItem(it)});
-$('log').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;const it=items.find(i=>i.id===id);
+$('log').addEventListener('click',e=>{
+  const t=e.target.closest('[data-dt]');if(t){const it=items.find(i=>i.id===t.dataset.dt);if(!it)return;
+    const d0=new Date(it.ts),inp=document.createElement('input');inp.type='date';
+    inp.value=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
+    inp.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);font-size:18px;padding:8px;z-index:9';
+    document.body.appendChild(inp);
+    inp.onchange=()=>{const[y,mo,da]=inp.value.split('-').map(Number);if(y){const n=new Date(it.ts);n.setFullYear(y,mo-1,da);it.ts=n.getTime();saveItem(it);toast(`${mo}월 ${da}일로 옮겼습니다`)}inp.remove()};
+    inp.onblur=()=>setTimeout(()=>inp.remove(),300);
+    try{inp.showPicker()}catch(_){inp.focus()}
+    return}const id=e.target.dataset.del;if(!id)return;const it=items.find(i=>i.id===id);
   if(e.target.dataset.sure){delItem(it);toast('지웠습니다')}else{e.target.dataset.sure=1;e.target.textContent='지우기?';setTimeout(()=>{e.target.textContent='✕';delete e.target.dataset.sure},3000)}});
 $('fx').addEventListener('change',e=>{const i=+e.target.dataset.fx,k=e.target.dataset.k;if(isNaN(i))return;
   settings.fixed[i][k]=k==='a'?toNum(e.target.value):e.target.value;saveSettings()});
