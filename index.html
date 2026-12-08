@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#dff1f7;--card:#fff;--ink:#06222e;--mute:#4a6470;--line:#c3dde6;--acc:#ff2e7e;--bar:#06222e;--soft:#eef8fb}
+:root{color-scheme:light dark;--biz:#e07b00;--bg:#dff1f7;--card:#fff;--ink:#06222e;--mute:#4a6470;--line:#c3dde6;--acc:#ff2e7e;--bar:#06222e;--soft:#eef8fb}
 @media(prefers-color-scheme:dark){:root{--bg:#06222e;--card:#0d3140;--ink:#e6f4f8;--mute:#9bb8c3;--line:#1d4a5c;--bar:#8fd3ff;--soft:#0a2a37}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -57,6 +57,10 @@ select{font-size:15px;border:1px solid var(--line);border-radius:8px;padding:4px
 .row .vs{display:block;font-size:12px;color:var(--mute);font-weight:400}
 .row .vs.up{color:var(--acc);font-weight:700}
 .fill{height:100%;background:var(--bar)}
+.row.biz{border-top:1px dashed var(--line);padding-top:8px}
+.row.biz span:first-child{color:var(--biz);font-weight:700}
+.row.biz .fill{background:var(--biz)}
+.row.biz .fill.fx{background:repeating-linear-gradient(135deg,var(--biz) 0 6px,color-mix(in srgb,var(--biz) 55%,transparent) 6px 10px)}
 .fill.fx{background:repeating-linear-gradient(135deg,var(--bar) 0 6px,color-mix(in srgb,var(--bar) 55%,transparent) 6px 10px)}
 .row .num{text-align:right}
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-top:14px}
@@ -118,7 +122,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
-  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8-3</span></h1>
+  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8-5</span></h1>
   <div class="mnav"><button class="btn ghost" id="mPrev" aria-label="이전 달">‹</button><b class="num" id="mLabel"></b><button class="btn ghost" id="mNext" aria-label="다음 달">›</button></div>
 </header>
 <div class="grid">
@@ -141,9 +145,9 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 </div>
 <div class="right">
   <section class="panel">
-    <h2 id="sumTitle">생활비</h2>
+    <h2 id="sumTitle">지출</h2>
     <div class="total num" id="tot"></div>
-    <p class="sub">사업 지출과 저축·투자는 빼고 계산한 금액입니다</p>
+    <p class="sub">생활비 + 사업 (저축·투자는 제외)</p>
     <div class="split three" id="kinds"></div>
     <div class="bars" id="bars"></div>
     <p class="hint">진한 막대는 말로 적은 지출, 빗금은 고정비, <span class="flag">분홍 선</span>은 평소 한 달(말로 적은 지출 기준)입니다. <span id="baseSrc"></span></p>
@@ -187,7 +191,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
       <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
-      <p class="status">앱 버전: 12월 8일 세 번째</p>
+      <p class="status">앱 버전: 12월 8일 다섯 번째</p>
     </details>
   </section>
 </div>
@@ -426,7 +430,7 @@ const SEED={'식비':654352,'생활·쇼핑':260735,'건강·의료':50099,'여�
 function baseline(mk){
   const done=[...new Set(items.map(i=>mkey(new Date(i.ts))))].filter(m=>m<mk&&m<mkey(new Date())).sort().slice(-3);
   if(done.length<3)return{v:SEED,src:'올해 6~9월 기록 (일회성 큰 지출 제외). 앱 기록이 3달 쌓이면 최근 3달 평균으로 바뀝니다'};
-  const v={};LIFE.forEach(c=>v[c]=Math.round(items.filter(i=>i.cat===c&&done.includes(mkey(new Date(i.ts)))).reduce((s,i)=>s+i.amt,0)/3));
+  const v={};[...LIFE,'사업'].forEach(c=>v[c]=Math.round(items.filter(i=>i.cat===c&&done.includes(mkey(new Date(i.ts)))).reduce((s,i)=>s+i.amt,0)/3));
   return{v,src:`최근 3달(${done.map(m=>+m.slice(5)+'월').join('·')}) 평균`};
 }
 
@@ -447,23 +451,23 @@ function preview(){
 function render(){
   if($('vMain').hidden)return;
   const mk=mkey(view),S=summary(mk),ml=`${view.getFullYear()}년 ${view.getMonth()+1}월`;
-  $('mLabel').textContent=ml;$('sumTitle').textContent=`${view.getMonth()+1}월 생활비`;$('logTitle').textContent=`${view.getMonth()+1}월 기록 (${S.its.length}건)`;
+  $('mLabel').textContent=ml;$('sumTitle').textContent=`${view.getMonth()+1}월 지출`;$('logTitle').textContent=`${view.getMonth()+1}월 기록 (${S.its.length}건)`;
   const list=S.its.slice().sort((a,b)=>b.ts-a.ts);
   $('log').innerHTML=list.map(it=>{const d=new Date(it.ts);return `<li><span class="t num" data-dt="${esc(it.id)}" title="날짜 바꾸기" style="cursor:pointer;text-decoration:underline dotted">${d.getMonth()+1}/${d.getDate()}</span>
    <div><div class="d" style="display:flex;align-items:center;gap:4px">${it.flag?'<span class="flag">●</span>':''}<input class="what" data-what="${esc(it.id)}" value="${esc(it.what)}" aria-label="내용"></div>
    <div class="m">${esc(it.pay)}${it.place?' · '+esc(it.place):''} · <select data-cat="${esc(it.id)}" aria-label="분야">${opts(it.cat)}</select></div></div>
    <span class="a num"><input class="amt num" data-amt="${esc(it.id)}" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">원<button class="del" data-del="${esc(it.id)}" aria-label="삭제">✕</button></span></li>`}).join('');
   $('logEmpty').textContent=list.length?'':'아직 기록이 없습니다. 위 칸에 한 문장으로 말해 보세요.';
-  $('tot').textContent=won(S.k['생활']);
-  $('kinds').innerHTML=[['생활비',S.k['생활']],['사업',S.k['사업']],['저축·투자',S.k['저축·투자']]].map(([n,v])=>`<div><span>${n}</span><b class="num">${man(v)}원</b></div>`).join('');
+  $('tot').textContent=won(S.k['생활']+S.k['사업']);
+  $('kinds').innerHTML=[['생활비',S.k['생활'],''],['사업',S.k['사업'],'color:var(--biz)'],['저축·투자',S.k['저축·투자'],'color:var(--mute)']].map(([n,v,st])=>`<div><span>${n}</span><b class="num" style="${st}">${man(v)}원</b></div>`).join('');
   const B=baseline(mk),isNow=mk===mkey(new Date());
   const dim=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),pace=isNow?new Date().getDate()/dim:1;
-  const max=Math.max(...LIFE.map(c=>Math.max(S.by[c].v+S.by[c].f,(B.v[c]||0)+S.by[c].f)),1)*1.04;
-  $('bars').innerHTML=LIFE.map(c=>{const v=S.by[c].v,f=S.by[c].f,b=B.v[c]||0;
+  const ROWS=[...LIFE,'사업'];const max=Math.max(...ROWS.map(c=>Math.max(S.by[c].v+S.by[c].f,(B.v[c]||0)+S.by[c].f)),1)*1.04;
+  $('bars').innerHTML=ROWS.map(c=>{const v=S.by[c].v,f=S.by[c].f,b=B.v[c]||0,bz=c==='사업'?' biz':'';
     let vs='';if(b>0){const r=Math.round((v/(b*pace)-1)*100);
       vs=isNow?(v>b*pace*1.2&&v>30000?`<span class="vs up">평소보다 빠름</span>`:`<span class="vs">평소 ${man(b)}</span>`)
              :`<span class="vs${r>20?' up':''}">평소 대비 ${r>0?'+':''}${r}%</span>`}
-    return `<div class="row"><span>${c}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div><div class="fill fx" style="width:${f/max*100}%"></div>${b?`<i class="base" style="left:${(b+f)/max*100}%"></i>`:''}</div><span class="num">${man(v+f)}${vs}</span></div>`}).join('');
+    return `<div class="row${bz}"><span>${c}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div><div class="fill fx" style="width:${f/max*100}%"></div>${b?`<i class="base" style="left:${(b+f)/max*100}%"></i>`:''}</div><span class="num">${man(v+f)}${vs}</span></div>`}).join('');
   $('baseSrc').textContent='평소 기준: '+B.src+'.';
   $('pay').innerHTML=Object.entries(S.pays).map(([p,v])=>`<div><span>${esc(p)}</span><b class="num">${man(v)}원</b></div>`).join('');
   $('fx').innerHTML=settings.fixed.map((f,i)=>`<tr><td><input data-fx="${i}" data-k="n" value="${esc(f.n)}" aria-label="이름"><select data-fx="${i}" data-k="c" style="margin-top:4px">${opts(f.c)}</select></td><td style="width:8.5em"><input data-fx="${i}" data-k="a" value="${(+f.a||0).toLocaleString('ko-KR')}" inputmode="numeric" class="num" aria-label="금액"><select data-fx="${i}" data-k="p" style="margin-top:4px">${['이체','카드','현금','네이버'].map(p=>`<option${p===f.p?' selected':''}>${p}</option>`).join('')}</select></td><td style="width:2em"><button class="del" data-fxdel="${i}" aria-label="삭제">✕</button></td></tr>`).join('');
@@ -490,13 +494,15 @@ $('log').addEventListener('change',e=>{const id=e.target.dataset.cat||e.target.d
   saveItem(it)});
 $('log').addEventListener('click',e=>{
   const t=e.target.closest('[data-dt]');if(t){const it=items.find(i=>i.id===t.dataset.dt);if(!it)return;
-    const d0=new Date(it.ts),inp=document.createElement('input');inp.type='date';
-    inp.value=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
-    inp.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);font-size:18px;padding:8px;z-index:9';
-    document.body.appendChild(inp);
-    inp.onchange=()=>{const[y,mo,da]=inp.value.split('-').map(Number);if(y){const n=new Date(it.ts);n.setFullYear(y,mo-1,da);it.ts=n.getTime();saveItem(it);toast(`${mo}월 ${da}일로 옮겼습니다`)}inp.remove()};
-    inp.onblur=()=>setTimeout(()=>inp.remove(),300);
-    try{inp.showPicker()}catch(_){inp.focus()}
+    document.querySelectorAll('.dtsheet').forEach(x=>x.remove());
+    const d0=new Date(it.ts),v=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
+    const sh=document.createElement('div');sh.className='dtsheet';
+    sh.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px';
+    sh.innerHTML=`<div class="panel" style="width:100%;max-width:340px;display:grid;gap:12px"><b>날짜 바꾸기</b><input type="date" class="field" value="${v}"><div class="foot" style="margin:0"><button class="btn" type="button" data-ok>바꾸기</button><button class="btn ghost" type="button" data-no>취소</button></div></div>`;
+    document.body.appendChild(sh);
+    const close=()=>sh.remove();
+    sh.addEventListener('click',ev=>{if(ev.target===sh||ev.target.hasAttribute('data-no'))close()});
+    sh.querySelector('[data-ok]').onclick=()=>{const val=sh.querySelector('input').value;if(val){const[y,mo,da]=val.split('-').map(Number);const n=new Date(it.ts);n.setFullYear(y,mo-1,da);it.ts=n.getTime();saveItem(it);toast(`${mo}월 ${da}일로 옮겼습니다`)}close()};
     return}const id=e.target.dataset.del;if(!id)return;const it=items.find(i=>i.id===id);
   if(e.target.dataset.sure){delItem(it);toast('지웠습니다')}else{e.target.dataset.sure=1;e.target.textContent='지우기?';setTimeout(()=>{e.target.textContent='✕';delete e.target.dataset.sure},3000)}});
 $('fx').addEventListener('change',e=>{const i=+e.target.dataset.fx,k=e.target.dataset.k;if(isNaN(i))return;
@@ -518,12 +524,12 @@ $('xlsx').onclick=()=>{
   const rec=items.slice().sort((a,b)=>a.ts-b.ts).map(i=>{const d=new Date(i.ts);return{'날짜':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,'시간':hm(d),'내용':i.what,'어디서':i.place,'금액':i.amt,'결제':i.pay,'구분':kindOf(i.cat),'분야':i.cat,'원래 말':i.raw}});
   const ms=months();
   const monthly=ms.map(mk=>{const S=summary(mk),m=settings.months[mk]||{};const r={'월':mk};
-    LIFE.forEach(c=>r[c]=S.by[c].v+S.by[c].f);r['생활비 합계']=S.k['생활'];r['사업']=S.k['사업'];r['저축·투자']=S.k['저축·투자'];
+    LIFE.forEach(c=>r[c]=S.by[c].v+S.by[c].f);r['생활비 합계']=S.k['생활'];r['사업']=S.k['사업'];r['지출 합계(생활+사업)']=S.k['생활']+S.k['사업'];r['저축·투자']=S.k['저축·투자'];
     r['고정비']=fixedFor(mk).reduce((s,f)=>s+(+f.a||0),0);['카드','현금','네이버','이체'].forEach(p=>r['결제_'+p]=S.pays[p]||0);
     r['카드 청구액']=m.card||'';r['현금 사용(정산)']=m.cashPrev&&m.cashNow?m.cashPrev-m.cashNow:'';return r});
   const years=[...new Set(ms.map(m=>m.slice(0,4)))];
   const yearly=years.map(y=>{const rows=monthly.filter(r=>r['월'].startsWith(y));const r={'연도':y,'기록한 달 수':rows.length};
-    [...LIFE,'생활비 합계','사업','저축·투자'].forEach(c=>r[c]=rows.reduce((s,x)=>s+x[c],0));r['생활비 월평균']=Math.round(r['생활비 합계']/Math.max(rows.length,1));r['생활비 연간 환산']=r['생활비 월평균']*12;return r});
+    [...LIFE,'생활비 합계','사업','지출 합계(생활+사업)','저축·투자'].forEach(c=>r[c]=rows.reduce((s,x)=>s+x[c],0));r['생활비 월평균']=Math.round(r['생활비 합계']/Math.max(rows.length,1));r['생활비 연간 환산']=r['생활비 월평균']*12;return r});
   const biz=rec.filter(r=>r['구분']==='사업');
   ms.forEach(mk=>fixedFor(mk).filter(f=>f.c==='사업').forEach(f=>biz.push({'날짜':mk+'(고정비)','시간':'','내용':f.n,'어디서':'','금액':+f.a||0,'결제':f.p,'구분':'사업','분야':'사업','원래 말':''})));
   biz.sort((a,b)=>a['날짜']<b['날짜']?-1:1);
