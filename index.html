@@ -116,7 +116,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
-  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8 최종</span></h1>
+  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8-2</span></h1>
   <div class="mnav"><button class="btn ghost" id="mPrev" aria-label="이전 달">‹</button><b class="num" id="mLabel"></b><button class="btn ghost" id="mNext" aria-label="다음 달">›</button></div>
 </header>
 <div class="grid">
@@ -185,7 +185,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
       <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
-      <p class="status">앱 버전: 12월 8일 최종</p>
+      <p class="status">앱 버전: 12월 8일 두 번째</p>
     </details>
   </section>
 </div>
@@ -447,7 +447,7 @@ function render(){
   const mk=mkey(view),S=summary(mk),ml=`${view.getFullYear()}년 ${view.getMonth()+1}월`;
   $('mLabel').textContent=ml;$('sumTitle').textContent=`${view.getMonth()+1}월 생활비`;$('logTitle').textContent=`${view.getMonth()+1}월 기록 (${S.its.length}건)`;
   const list=S.its.slice().sort((a,b)=>b.ts-a.ts);
-  $('log').innerHTML=list.map(it=>{const d=new Date(it.ts);return `<li><span class="t num" data-dt="${esc(it.id)}" title="날짜 바꾸기" style="cursor:pointer;text-decoration:underline dotted">${d.getMonth()+1}/${d.getDate()}<br>${hm(d)}</span>
+  $('log').innerHTML=list.map(it=>{const d=new Date(it.ts);return `<li><span class="t num" data-dt="${esc(it.id)}" title="날짜 바꾸기" style="cursor:pointer;text-decoration:underline dotted">${d.getMonth()+1}/${d.getDate()}</span>
    <div><div class="d">${it.flag?'<span class="flag">● </span>':''}${esc(it.what)}</div>
    <div class="m">${esc(it.pay)}${it.place?' · '+esc(it.place):''} · <select data-cat="${esc(it.id)}" aria-label="분야">${opts(it.cat)}</select></div></div>
    <span class="a num"><input class="amt num" data-amt="${esc(it.id)}" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">원<button class="del" data-del="${esc(it.id)}" aria-label="삭제">✕</button></span></li>`}).join('');
