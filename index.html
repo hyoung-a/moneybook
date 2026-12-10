@@ -122,7 +122,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
-  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.8-8</span></h1>
+  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.10</span></h1>
   <div class="mnav"><button class="btn ghost" id="mPrev" aria-label="이전 달">‹</button><b class="num" id="mLabel"></b><button class="btn ghost" id="mNext" aria-label="다음 달">›</button></div>
 </header>
 <div class="grid">
@@ -156,7 +156,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <summary>고정비 (자동이체, 매달 자동 합산)</summary>
       <table class="fixed"><tbody id="fx"></tbody></table>
       <div class="foot"><button class="btn ghost" id="fxAdd">항목 추가</button></div>
-      <p class="hint">금액이 바뀌면 여기서 고치세요. 바꾼 금액은 지난 달 계산에도 반영되니, 바꾸기 전에 엑셀을 한 번 받아 두면 좋습니다.</p>
+      <p class="hint" id="fxHint">금액이 바뀌면 여기서 고치세요. 고친 내용은 이번 달부터 적용되고, 지난 달은 그때 금액 그대로 남습니다.</p>
     </details>
 
     <details>
@@ -176,7 +176,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
       <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
-      <p class="status">앱 버전: 12월 8일 여덟 번째</p>
+      <p class="status">앱 버전: 12월 10일</p>
     </details>
   </section>
 </div>
@@ -350,6 +350,8 @@ function start(){
   unsub.push(metaRef().doc('settings').onSnapshot(async d=>{
     if(d.exists){try{settings={fixed:DEFAULT_FIXED,months:{},...(await open_(d.data()))}}catch(e){}}
     else{settings.fixedFrom=mkey(new Date());saveSettings()}
+    if(!Array.isArray(settings.fixedHist)||!settings.fixedHist.length)settings.fixedHist=[{from:settings.fixedFrom||mkey(new Date()),list:settings.fixed}];
+    settings.fixed=settings.fixedHist[settings.fixedHist.length-1].list;
     render();
   }));
 }
@@ -395,7 +397,17 @@ $('lock').onclick=()=>{if(ls.get('mb_bio_'+user.uid)&&ls.get('mb_key_'+user.uid)
 $('logout').onclick=()=>{ls.del('mb_key_'+user.uid);auth.signOut()};
 
 /* ---------- 계산 ---------- */
-function fixedFor(mk){const from=settings.fixedFrom||'0000-00';return mk>=from&&mk<=mkey(new Date())?settings.fixed:[]}
+function fixedFor(mk){
+  if(mk>mkey(new Date()))return[];
+  const h=settings.fixedHist||[{from:settings.fixedFrom||'0000-00',list:settings.fixed}];
+  let r=null;for(const x of h)if(x.from<=mk)r=x;return r?r.list:[];
+}
+function editFixed(fn){
+  const cur=mkey(new Date());if(!settings.fixedHist)settings.fixedHist=[{from:settings.fixedFrom||cur,list:settings.fixed}];
+  const h=settings.fixedHist;let last=h[h.length-1];
+  if(last.from<cur){last={from:cur,list:JSON.parse(JSON.stringify(last.list))};h.push(last)}
+  fn(last.list);settings.fixed=last.list;saveSettings();render();
+}
 function monthRows(mk){
   const its=items.filter(i=>mkey(new Date(i.ts))===mk);
   const fx=fixedFor(mk).map(f=>({cat:f.c,amt:+f.a||0,pay:f.p,fixed:1}));
@@ -484,10 +496,10 @@ $('log').addEventListener('click',e=>{
     sh.querySelector('[data-ok]').onclick=()=>{const val=sh.querySelector('input').value;if(val){const[y,mo,da]=val.split('-').map(Number);const n=new Date(it.ts);n.setFullYear(y,mo-1,da);it.ts=n.getTime();saveItem(it);toast(`${mo}월 ${da}일로 옮겼습니다`)}close()};
     return}const id=e.target.dataset.del;if(!id)return;const it=items.find(i=>i.id===id);
   if(e.target.dataset.sure){delItem(it);toast('지웠습니다')}else{e.target.dataset.sure=1;e.target.textContent='지우기?';setTimeout(()=>{e.target.textContent='✕';delete e.target.dataset.sure},3000)}});
-$('fx').addEventListener('change',e=>{const i=+e.target.dataset.fx,k=e.target.dataset.k;if(isNaN(i))return;
-  settings.fixed[i][k]=k==='a'?toNum(e.target.value):e.target.value;saveSettings()});
-$('fx').addEventListener('click',e=>{if(e.target.dataset.fxdel==null)return;settings.fixed.splice(+e.target.dataset.fxdel,1);saveSettings();render()});
-$('fxAdd').onclick=()=>{settings.fixed.push({n:'새 항목',c:'기타',a:0,p:'이체'});render()};
+$('fx').addEventListener('change',e=>{const i=+e.target.dataset.fx,k=e.target.dataset.k;if(isNaN(i)||!k)return;
+  const v=k==='a'?toNum(e.target.value):e.target.value;editFixed(l=>{if(l[i])l[i][k]=v})});
+$('fx').addEventListener('click',e=>{if(e.target.dataset.fxdel==null)return;const i=+e.target.dataset.fxdel;editFixed(l=>l.splice(i,1))});
+$('fxAdd').onclick=()=>editFixed(l=>l.push({n:'새 항목',c:'기타',a:0}));
 $('mPrev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
 $('mNext').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
 
