@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06222e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <title>말로 쓰는 가계부</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -122,7 +125,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
-  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.10</span></h1>
+  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.19</span></h1>
   <div class="mnav"><button class="btn ghost" id="mPrev" aria-label="이전 달">‹</button><b class="num" id="mLabel"></b><button class="btn ghost" id="mNext" aria-label="다음 달">›</button></div>
 </header>
 <div class="grid">
@@ -176,7 +179,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
       <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
-      <p class="status">앱 버전: 12월 10일</p>
+      <p class="status">앱 버전: 12월 19일</p>
     </details>
   </section>
 </div>
@@ -540,6 +543,7 @@ $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     toast(`${n}건 복원했습니다 (이미 있는 기록은 건너뜀)`)}catch(err){toast('백업 파일을 읽지 못했습니다')}
   e.target.value=''};
 
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(!window.crypto?.subtle){document.body.innerHTML='<p style="padding:24px">이 브라우저는 암호화를 지원하지 않습니다. https 주소로 열어 주세요.</p>'}
 else if(!window.firebase){show('vCfg');$('cfgMsg').textContent='Firebase를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'}
 else boot();
