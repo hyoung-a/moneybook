@@ -86,13 +86,11 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 </head>
 <body>
 
-<!-- 설정 화면 -->
+<!-- 설정 화면: 평소엔 안 보이고, 앱이 필요한 걸 못 불러왔을 때만 잠깐 뜹니다 -->
 <div class="wrap" id="vCfg" hidden><div class="panel gate">
-  <h2>처음 한 번만: Firebase 연결</h2>
-  <p class="hint">작업일지 앱에서 쓰는 Firebase 설정(firebaseConfig)을 그대로 붙여 넣으세요. 이 기기에 저장됩니다.</p>
-  <textarea class="field" id="cfgTxt" rows="7" placeholder="apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, appId: &quot;...&quot;"></textarea>
-  <button class="btn" id="cfgGo">연결</button>
-  <p class="hint flag" id="cfgMsg"></p>
+  <h2>불러오지 못했습니다</h2>
+  <p class="hint flag" id="cfgMsg">인터넷 연결을 확인하고 아래 버튼을 눌러 다시 열어 보세요.</p>
+  <button class="btn" id="cfgGo">다시 시도</button>
 </div></div>
 
 <!-- 로그인 -->
@@ -297,7 +295,7 @@ function boot(){
   auth.getRedirectResult().catch(e=>$('loginMsg').textContent='로그인 실패: '+e.message);
   auth.onAuthStateChanged(u=>{user=u;unsub.forEach(f=>f());unsub=[];KEY=null;if(!u){show('vLogin');return}gatePass()});
 }
-$('cfgGo').onclick=()=>{const o=parseCfg($('cfgTxt').value);if(!o){$('cfgMsg').textContent='apiKey, projectId, appId를 찾지 못했어요. 설정 전체를 붙여 넣어 주세요.';return}ls.set('mb_cfg',JSON.stringify(o));location.reload()};
+$('cfgGo').onclick=()=>location.reload();
 $('loginGo').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();
   auth.signInWithPopup(p).catch(()=>auth.signInWithRedirect(p))};
 const uref=()=>db.collection('users').doc(user.uid);
@@ -347,6 +345,8 @@ function start(){
   show('vMain');$('who').textContent=user.email+' 로 로그인됨';bioUI();
   unsub.push(itemsRef().onSnapshot({includeMetadataChanges:true},async snap=>{
     const out=[];for(const d of snap.docs){try{out.push({...(await open_(d.data())),id:d.id})}catch(e){}}
+    const LEGACY_CAT={'생활·쇼핑':'생필품·미용'};
+    out.forEach(it=>{if(LEGACY_CAT[it.cat]){it.cat=LEGACY_CAT[it.cat];saveItem(it).catch(()=>{})}});
     items=out;$('sync').textContent=snap.metadata.hasPendingWrites?'저장 대기 중 (인터넷 연결 시 올라갑니다)':'모든 기기와 동기화됨';render();
   },e=>toast('동기화 오류: '+e.message)));
   unsub.push(metaRef().doc('settings').onSnapshot(async d=>{
@@ -418,7 +418,7 @@ function monthRows(mk){
 function summary(mk){
   const{its,all}=monthRows(mk);const k={'생활':0,'사업':0,'저축·투자':0},by={},pays={};
   CATS.forEach(c=>by[c]={v:0,f:0});
-  all.forEach(x=>{k[kindOf(x.cat)]+=x.amt;by[x.cat][x.fixed?'f':'v']+=x.amt});
+  all.forEach(x=>{k[kindOf(x.cat)]+=x.amt;(by[x.cat]||(by[x.cat]={v:0,f:0}))[x.fixed?'f':'v']+=x.amt});
   its.forEach(i=>pays[i.pay]=(pays[i.pay]||0)+i.amt);
   const fxCard=fixedFor(mk).filter(f=>f.p==='카드').reduce((s,f)=>s+(+f.a||0),0);
   return{its,k,by,pays,cardApp:(pays['카드']||0)+fxCard};
