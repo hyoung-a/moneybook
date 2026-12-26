@@ -125,7 +125,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 <!-- 본 화면 -->
 <div class="wrap" id="vMain" hidden>
 <header>
-  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.19</span></h1>
+  <h1>말로 쓰는 가계부 <span class="status" style="font-size:12px;font-weight:400">12.26</span></h1>
   <div class="mnav"><button class="btn ghost" id="mPrev" aria-label="이전 달">‹</button><b class="num" id="mLabel"></b><button class="btn ghost" id="mNext" aria-label="다음 달">›</button></div>
 </header>
 <div class="grid">
@@ -136,14 +136,12 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <textarea id="txt" lang="ko" placeholder="키보드 마이크로 말하세요. 예) 네이버에서 셔츠 5만원 카드"></textarea>
       <button class="btn" type="submit" id="go">저장</button>
     </form>
-    <p class="hint">어디서 · 뭘 · 얼마만 말하면 됩니다. 지난 날짜는 "12월 1일", "어제"처럼 말에 넣으면 그 날짜로 들어갑니다. "사무소", "적금", "주식" 같은 말이 들어가면 사업이나 저축·투자로 따로 잡힙니다. "셔츠 취소"라고 말하면 찾아서 지웁니다.</p>
     <dl class="parsed" id="pv"></dl>
   </section>
   <section class="panel" style="margin-top:16px">
     <h2 id="logTitle">기록</h2>
     <ul class="log" id="log"></ul>
     <p class="hint" id="logEmpty"></p>
-    <p class="hint"><span class="flag">●</span> 분야를 못 알아들은 기록입니다. 분야를 눌러 고르면 됩니다. 내용과 금액은 눌러서 바로 고칠 수 있고, 왼쪽 날짜를 누르면 날짜를 바꿀 수 있습니다.</p>
   </section>
 </div>
 <div class="right">
@@ -153,18 +151,16 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
     <p class="sub">생활비 + 사업 (저축·투자는 제외)</p>
     <div class="split three" id="kinds"></div>
     <div class="bars" id="bars"></div>
-    <p class="hint">진한 막대는 말로 적은 지출, 빗금은 고정비, <span class="flag">분홍 선</span>은 평소 한 달(말로 적은 지출 기준)입니다. <span id="baseSrc"></span></p>
+    <p class="hint" id="baseSrc"></p>
 
     <details id="dFixed">
       <summary>고정비 (자동이체, 매달 자동 합산)</summary>
       <table class="fixed"><tbody id="fx"></tbody></table>
       <div class="foot"><button class="btn ghost" id="fxAdd">항목 추가</button></div>
-      <p class="hint" id="fxHint">금액이 바뀌면 여기서 고치세요. 고친 내용은 이번 달부터 적용되고, 지난 달은 그때 금액 그대로 남습니다.</p>
     </details>
 
     <details>
       <summary>엑셀 내보내기 · 백업</summary>
-      <p class="hint">엑셀은 전체 기록으로 매번 새로 만들어집니다. 시트: 기록 · 월별 · 연간 · 사업 · 고정비.</p>
       <div class="foot">
         <button class="btn" id="xlsx">엑셀 받기</button>
         <button class="btn ghost" id="bak">백업 파일 받기</button>
@@ -179,7 +175,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
       <div class="foot"><button class="btn ghost" id="bioSet" hidden>지문 잠금 켜기</button><button class="btn ghost" id="lock">잠그기</button><button class="btn ghost" id="logout">로그아웃</button></div>
       <p class="hint" id="bioHint"></p>
       <p class="status" id="sync"></p>
-      <p class="status">앱 버전: 12월 19일</p>
+      <p class="status">앱 버전: 12월 26일</p>
     </details>
   </section>
 </div>
@@ -203,22 +199,25 @@ const FIREBASE_CONFIG = {
 };
 
 {
-const LIFE=['식비','생활·쇼핑','건강·의료','여가·취미','가족·경조사','기타'];
-const CATS=[...LIFE,'사업','저축·투자'];
+const LIFE=['식비','생필품·미용','공과금·통신','건강·의료','여가·취미','가족·경조사','기타'];
+const BIZ=['사업','접대비'];
+const CATS=[...LIFE,...BIZ,'저축·투자'];
 const KW={
  '저축·투자':['적금','예금','주식','펀드','ETF','etf','연금','청약','노란우산','저축','매수','ISA','isa'],
  '사업':['사무소','사업','사무실','기장','세무','건축사회','회비','출장','도면','출력','업무'],
+ '접대비':['접대','거래처','클라이언트','상견례'],
  '식비':['밥','점심','저녁','아침','식당','커피','카페','마트','장보','반찬','빵','배달','고기','과일','국수','김밥','치킨','찌개','떡','라면','음료','간식'],
- '생활·쇼핑':['다이소','가방','모자','옷걸이','화장품','미용','네일','쿠팡','화장지','세제','셔츠','옷','신발','잠바','양말','바지','생활용품','미용실','택시','버스','지하철','기차','주유','충전','주차','통행료','세탁','수리'],
+ '생필품·미용':['다이소','가방','모자','옷걸이','화장품','미용실','미용','네일','쿠팡','화장지','세제','셔츠','옷','신발','잠바','양말','바지','생활용품','머리','파마','염색','커트','마사지','택시','버스','지하철','기차','주유','충전','주차','통행료','세탁','수리'],
+ '공과금·통신':['통신','휴대폰','핸드폰','관리비','보험','수수료','세금','공과금','전기세','전기요금','가스비','수도세','수도요금','구독'],
  '건강·의료':['병원','약국','약','의원','치과','안경','검진','한의원','영양제'],
  '여가·취미':['골프','영화','여행','책','레슨','공연','운동','헬스','전시','숙소','호텔'],
  '가족·경조사':['축의금','조의금','부조','생일','생신','선물','제사','용돈','엄마','어머니','세뱃돈'],
- '기타':['통신','휴대폰','핸드폰','관리비','보험','수수료','세금','공과금','기타']
+ '기타':['기타']
 };
-const ORDER=['저축·투자','사업','식비','생활·쇼핑','건강·의료','여가·취미','가족·경조사','기타'];
+const ORDER=['저축·투자','사업','접대비','식비','생필품·미용','공과금·통신','건강·의료','여가·취미','가족·경조사','기타'];
 const PAY=[['네이버페이','네이버'],['현금','현금'],['이체','이체'],['계좌','이체'],['카드','카드'],['체크','카드'],['네이버','네이버']];
 const DEFAULT_FIXED=[
- {n:'건강보험',c:'건강·의료',a:204382,p:'이체'},{n:'아파트 관리비',c:'기타',a:180000,p:'이체'},{n:'통신비',c:'기타',a:55000,p:'카드'},
+ {n:'건강보험',c:'건강·의료',a:204382,p:'이체'},{n:'아파트 관리비',c:'공과금·통신',a:180000,p:'이체'},{n:'통신비',c:'공과금·통신',a:55000,p:'카드'},
  {n:'지훈 알바비',c:'가족·경조사',a:150000,p:'이체'},{n:'사무실 임대료',c:'사업',a:206830,p:'이체'},{n:'노란우산공제',c:'저축·투자',a:300000,p:'이체'}];
 
 const $=id=>document.getElementById(id);
@@ -226,7 +225,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const won=n=>(n||0).toLocaleString('ko-KR')+'원';
 const man=n=>Math.abs(n)>=10000?(Math.round(n/1000)/10).toLocaleString('ko-KR')+'만':(n||0).toLocaleString('ko-KR');
 const toNum=v=>+(String(v||'').replace(/[^\d-]/g,''))||0;
-const kindOf=c=>c==='사업'||c==='저축·투자'?c:'생활';
+const kindOf=c=>BIZ.includes(c)?'사업':c==='저축·투자'?c:'생활';
 const mkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -426,13 +425,12 @@ function summary(mk){
 }
 
 /* ---------- 평소 기준 ---------- */
-// 6~9월 '돈' 파일 기록, 새 분야로 묶고 일회성 큰 지출(골프 장비·어뉴의원·안경 등)과 고정비를 뺀 한 달 평균
-const SEED={'식비':654352,'생활·쇼핑':260735,'건강·의료':50099,'여가·취미':220967,'가족·경조사':87500,'기타':278650};
+// 새 분야 체계로 바뀐 뒤부터 실제로 쌓인 달(최대 최근 3달)의 평균. 아직 한 달도 없으면 기준선 없음
 function baseline(mk){
   const done=[...new Set(items.map(i=>mkey(new Date(i.ts))))].filter(m=>m<mk&&m<mkey(new Date())).sort().slice(-3);
-  if(done.length<3)return{v:SEED,src:'올해 6~9월 기록 (일회성 큰 지출 제외). 앱 기록이 3달 쌓이면 최근 3달 평균으로 바뀝니다'};
-  const v={};[...LIFE,'사업'].forEach(c=>v[c]=Math.round(items.filter(i=>i.cat===c&&done.includes(mkey(new Date(i.ts)))).reduce((s,i)=>s+i.amt,0)/3));
-  return{v,src:`최근 3달(${done.map(m=>+m.slice(5)+'월').join('·')}) 평균`};
+  if(!done.length)return{v:{},src:'아직 쌓인 기록이 없습니다. 한 달 지나면 그 달 평균이 기준이 됩니다'};
+  const v={};[...LIFE,...BIZ].forEach(c=>v[c]=Math.round(items.filter(i=>i.cat===c&&done.includes(mkey(new Date(i.ts)))).reduce((s,i)=>s+i.amt,0)/done.length));
+  return{v,src:`최근 ${done.length}달(${done.map(m=>+m.slice(5)+'월').join('·')}) 평균`};
 }
 
 /* ---------- 화면 ---------- */
@@ -463,8 +461,8 @@ function render(){
   $('kinds').innerHTML=[['생활비',S.k['생활'],''],['사업',S.k['사업'],'color:var(--biz)'],['저축·투자',S.k['저축·투자'],'color:var(--mute)']].map(([n,v,st])=>`<div><span>${n}</span><b class="num" style="${st}">${man(v)}원</b></div>`).join('');
   const B=baseline(mk),isNow=mk===mkey(new Date());
   const dim=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),pace=isNow?new Date().getDate()/dim:1;
-  const ROWS=[...LIFE,'사업'];const max=Math.max(...ROWS.map(c=>Math.max(S.by[c].v+S.by[c].f,(B.v[c]||0)+S.by[c].f)),1)*1.04;
-  $('bars').innerHTML=ROWS.map(c=>{const v=S.by[c].v,f=S.by[c].f,b=B.v[c]||0,bz=c==='사업'?' biz':'';
+  const ROWS=[...LIFE,...BIZ];const max=Math.max(...ROWS.map(c=>Math.max(S.by[c].v+S.by[c].f,(B.v[c]||0)+S.by[c].f)),1)*1.04;
+  $('bars').innerHTML=ROWS.map(c=>{const v=S.by[c].v,f=S.by[c].f,b=B.v[c]||0,bz=kindOf(c)==='사업'?' biz':'';
     let vs='';if(b>0){const r=Math.round((v/(b*pace)-1)*100);
       vs=isNow?(v>b*pace*1.2&&v>30000?`<span class="vs up">평소보다 빠름</span>`:`<span class="vs">평소 ${man(b)}</span>`)
              :`<span class="vs${r>20?' up':''}">평소 대비 ${r>0?'+':''}${r}%</span>`}
@@ -516,12 +514,14 @@ $('xlsx').onclick=()=>{
   const rec=items.slice().sort((a,b)=>a.ts-b.ts).map(i=>{const d=new Date(i.ts);return{'날짜':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,'시간':hm(d),'내용':(i.place?i.place+' ':'')+i.what,'금액':i.amt,'구분':kindOf(i.cat),'분야':i.cat,'원래 말':i.raw}});
   const ms=months();
   const monthly=ms.map(mk=>{const S=summary(mk),m=settings.months[mk]||{};const r={'월':mk};
-    LIFE.forEach(c=>r[c]=S.by[c].v+S.by[c].f);r['생활비 합계']=S.k['생활'];r['사업']=S.k['사업'];r['지출 합계(생활+사업)']=S.k['생활']+S.k['사업'];r['저축·투자']=S.k['저축·투자'];
+    LIFE.forEach(c=>r[c]=S.by[c].v+S.by[c].f);r['생활비 합계']=S.k['생활'];
+    r['사업(운영)']=S.by['사업'].v+S.by['사업'].f;r['접대비']=S.by['접대비'].v+S.by['접대비'].f;r['사업 합계']=S.k['사업'];
+    r['지출 합계(생활+사업)']=S.k['생활']+S.k['사업'];r['저축·투자']=S.k['저축·투자'];
     r['고정비']=fixedFor(mk).reduce((s,f)=>s+(+f.a||0),0);
     return r});
   const years=[...new Set(ms.map(m=>m.slice(0,4)))];
   const yearly=years.map(y=>{const rows=monthly.filter(r=>r['월'].startsWith(y));const r={'연도':y,'기록한 달 수':rows.length};
-    [...LIFE,'생활비 합계','사업','지출 합계(생활+사업)','저축·투자'].forEach(c=>r[c]=rows.reduce((s,x)=>s+x[c],0));r['생활비 월평균']=Math.round(r['생활비 합계']/Math.max(rows.length,1));r['생활비 연간 환산']=r['생활비 월평균']*12;return r});
+    [...LIFE,'생활비 합계','사업(운영)','접대비','사업 합계','지출 합계(생활+사업)','저축·투자'].forEach(c=>r[c]=rows.reduce((s,x)=>s+x[c],0));r['생활비 월평균']=Math.round(r['생활비 합계']/Math.max(rows.length,1));r['생활비 연간 환산']=r['생활비 월평균']*12;return r});
   const biz=rec.filter(r=>r['구분']==='사업');
   ms.forEach(mk=>fixedFor(mk).filter(f=>f.c==='사업').forEach(f=>biz.push({'날짜':mk+'(고정비)','시간':'','내용':f.n,'금액':+f.a||0,'구분':'사업','분야':'사업','원래 말':''})));
   biz.sort((a,b)=>a['날짜']<b['날짜']?-1:1);
